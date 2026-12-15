@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Phones cache a page far longer than anyone expects. These do not guarantee a fresh
+         copy, but they make a stale one much less likely, and the build stamp on screen makes
+         a stale one obvious instead of mysterious. -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <title>Vine</title>
+    <script type="module" crossorigin src="./assets/index-BDWR5UsT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CCIu6G6H.css">
+  </head>
+  <body>
+    <main>
+      <header class="masthead">
+        <h1>Vine</h1>
+        <p class="sub" id="sub">A band that plays along with you.</p>
+      </header>
+      <p class="verdict" id="verdict"></p>
+
+      <button id="start" class="big">Start</button>
+
+      <!-- What the band is hearing, right now.
+           This is the hero, and it is the one thing no other mixing surface has: the app
+           saying what it thinks you are playing. A player who can see the key and the chord
+           can tell "it is following me" from "it is guessing", which is the whole question
+           anyone has about a machine that claims to listen. -->
+      <section class="now" id="now" hidden>
+        <div class="now-chord">
+          <span class="now-value" id="nowChord">—</span>
+          <span class="now-label">chord</span>
+        </div>
+        <div class="now-key">
+          <span class="now-value" id="keyNow">listening</span>
+          <span class="now-label">key</span>
+        </div>
+      </section>
+
+      <section id="modes" hidden>
+        <div class="modes">
+          <button class="mode on" data-mode="band">Band</button>
+          <button class="mode" data-mode="echo">Echo</button>
+          <button class="mode" data-mode="freeze">Freeze</button>
+        </div>
+        <div class="modes more">
+          <button class="mode" data-mode="mutate">Mutate</button>
+          <button class="mode" data-mode="canon">Canon</button>
+          <button class="mode" data-mode="space">Space</button>
+        </div>
+        <p class="what" id="what">Play. The band follows your chords.</p>
+      </section>
+
+      <section id="panel" hidden>
+        <div class="row">
+          <label for="bpm">Tempo</label>
+          <input id="bpm" type="range" min="60" max="160" step="1" value="92" />
+          <output id="bpmOut">92</output>
+        </div>
+        <!-- The listening band. Not under "Under the hood": when a model is answering on this
+             machine this is the main thing the app does, and burying it made it invisible. -->
+        <div class="band" id="band" hidden>
+          <div class="row">
+            <label for="bandRole">Plays</label>
+            <select id="bandRole">
+              <option value="bass+drums" selected>bass and drums</option>
+              <option value="drums">drums only</option>
+              <option value="bass">bass only</option>
+              <option value="other">keys and other</option>
+              <option value="bass+other">bass and keys</option>
+              <option value="drums+other">drums and keys</option>
+              <option value="bass+drums+other">everything</option>
+            </select>
+            <button id="bandGo" class="inline">Start band</button>
+          </div>
+          <div class="row">
+            <label for="bandStyle">Sound</label>
+            <input id="bandStyle" type="text"
+                   value="warm jazz trio, upright bass, brushed drums"
+                   aria-label="What the live band should sound like" />
+            <output id="bandOut">checking…</output>
+          </div>
+          <!-- The guidance scales, which were frozen at load and are the whole control surface.
+               Every one is live: the model takes them on each call, so nothing here is a
+               restart. Defaults are what the server was nailed to, so an untouched page sounds
+               exactly as it did. -->
+          <div class="row">
+            <label for="bandFollow">Follows me</label>
+            <input id="bandFollow" type="range" min="0" max="100" step="1" value="30"
+                   aria-label="How closely the band follows what you play" />
+            <output id="bandFollowOut">30</output>
+          </div>
+          <div class="row">
+            <label for="bandGrip">Sticks to it</label>
+            <input id="bandGrip" type="range" min="0" max="100" step="1" value="48"
+                   aria-label="How closely the band holds the sound you asked for" />
+            <output id="bandGripOut">48</output>
+          </div>
+          <div class="row">
+            <label for="bandWild">Wild</label>
+            <input id="bandWild" type="range" min="0" max="100" step="1" value="47"
+                   aria-label="How freely the band plays" />
+            <output id="bandWildOut">47</output>
+          </div>
+          <div class="row">
+            <label for="bandMatch">Sound from</label>
+            <select id="bandMatch">
+              <option value="words" selected>the words above</option>
+              <option value="me">how I am playing</option>
+            </select>
+            <output id="bandMatchOut"></output>
+          </div>
+        </div>
+
+        <!-- Your own sound, above the mix rather than inside it.
+             The player is the only person who can hear what their headphones are doing, and
+             the one part that must never be buried is the one they are playing. -->
+        <div class="voice" id="voicePanel" hidden>
+          <div class="row">
+            <label for="voiceGain">Gain</label>
+            <input id="voiceGain" type="range" min="25" max="400" step="1" value="100"
+                   aria-label="Microphone input gain" />
+            <output id="voiceGainOut">0 dB</output>
+          </div>
+          <div class="row">
+            <label for="voiceTune">Autotune</label>
+            <input id="voiceTune" type="range" min="0" max="100" step="1" value="0"
+                   aria-label="How hard to pull notes onto the chord" />
+            <output id="voiceTuneOut">off</output>
+          </div>
+          <div class="row">
+            <label for="voiceSquash">Level</label>
+            <input id="voiceSquash" type="range" min="0" max="100" step="1" value="21"
+                   aria-label="Compression" />
+            <output id="voiceSquashOut">21</output>
+          </div>
+          <div class="row">
+            <label for="voiceTone">Tone</label>
+            <input id="voiceTone" type="range" min="-12" max="12" step="1" value="3"
+                   aria-label="Darker or brighter" />
+            <output id="voiceToneOut">+3</output>
+          </div>
+          <div class="row">
+            <label for="voiceCut">Low cut</label>
+            <input id="voiceCut" type="range" min="20" max="300" step="5" value="80"
+                   aria-label="Where the low cut sits" />
+            <output id="voiceCutOut">80 Hz</output>
+          </div>
+          <div class="row">
+            <label for="voiceDuck">Ducking</label>
+            <input id="voiceDuck" type="range" min="0" max="100" step="1" value="35"
+                   aria-label="How far the band drops while you play" />
+            <output id="voiceDuckOut">35</output>
+          </div>
+          <div class="row">
+            <label for="keyLock">Key</label>
+            <button id="keyLock" class="inline" type="button">Following</button>
+            <output id="keyLockState"></output>
+          </div>
+          <div class="row">
+            <label for="bandBusy">Busy</label>
+            <input id="bandBusy" type="range" min="0" max="100" step="1" value="55"
+                   aria-label="How much the bass and drums play" />
+            <output id="bandBusyOut">55</output>
+          </div>
+        </div>
+
+        <div id="strips" class="strips"></div>
+
+        <!-- The two shared effects and the master chain. Shared because one room is how a mix
+             sounds like one place; a reverb per part sounds like several rooms photographed
+             together, and costs several times as much to run. -->
+        <details class="rack" id="rackRoom">
+          <summary>Room</summary>
+          <div class="rackbody">
+            <div class="row tight">
+              <label for="roomKind">Space</label>
+              <select id="roomKind">
+                <option value="room" selected>room</option>
+                <option value="hall">hall</option>
+              </select>
+              <output id="roomKindOut">room</output>
+            </div>
+            <div class="row tight">
+              <label for="roomSize">Size</label>
+              <input id="roomSize" type="range" min="4" max="70" step="1" value="24" />
+              <output id="roomSizeOut">2.4 s</output>
+            </div>
+            <div class="row tight">
+              <label for="roomDecay">Decay</label>
+              <input id="roomDecay" type="range" min="5" max="80" step="1" value="26" />
+              <output id="roomDecayOut">2.6</output>
+            </div>
+            <div class="row tight">
+              <label for="roomPre">Pre-delay</label>
+              <input id="roomPre" type="range" min="0" max="200" step="1" value="20" />
+              <output id="roomPreOut">20 ms</output>
+            </div>
+            <div class="row tight">
+              <label for="roomWet">Return</label>
+              <input id="roomWet" type="range" min="0" max="150" step="1" value="100" />
+              <output id="roomWetOut">100</output>
+            </div>
+          </div>
+        </details>
+
+        <details class="rack" id="rackEcho">
+          <summary>Delay</summary>
+          <div class="rackbody">
+            <div class="row tight">
+              <label for="echoBeat">Time</label>
+              <select id="echoBeat">
+                <option value="0.25">sixteenth</option>
+                <option value="0.5">eighth</option>
+                <option value="0.75" selected>dotted eighth</option>
+                <option value="1">quarter</option>
+                <option value="1.5">dotted quarter</option>
+                <option value="2">half</option>
+              </select>
+              <output id="echoBeatOut">dotted eighth</output>
+            </div>
+            <div class="row tight">
+              <label for="echoFeed">Repeats</label>
+              <input id="echoFeed" type="range" min="0" max="92" step="1" value="35" />
+              <output id="echoFeedOut">35</output>
+            </div>
+            <div class="row tight">
+              <label for="echoWet">Return</label>
+              <input id="echoWet" type="range" min="0" max="150" step="1" value="100" />
+              <output id="echoWetOut">100</output>
+            </div>
+            <div class="row tight">
+              <label for="echoPing">Ping-pong</label>
+              <input id="echoPing" type="checkbox" checked />
+              <output id="echoPingOut">on</output>
+            </div>
+          </div>
+        </details>
+
+        <details class="rack master" id="rackMaster">
+          <summary>Master</summary>
+          <div class="rackbody">
+            <div class="row tight">
+              <label for="mLow">Low</label>
+              <input id="mLow" type="range" min="-12" max="12" step="0.5" value="0" />
+              <output id="mLowOut">0</output>
+            </div>
+            <div class="row tight">
+              <label for="mMid">Mid</label>
+              <input id="mMid" type="range" min="-12" max="12" step="0.5" value="0" />
+              <output id="mMidOut">0</output>
+            </div>
+            <div class="row tight">
+              <label for="mHigh">High</label>
+              <input id="mHigh" type="range" min="-12" max="12" step="0.5" value="0" />
+              <output id="mHighOut">0</output>
+            </div>
+            <div class="row tight">
+              <label for="mColour">Colour</label>
+              <input id="mColour" type="range" min="0" max="100" step="1" value="0" />
+              <output id="mColourOut">off</output>
+            </div>
+            <div class="row tight">
+              <label for="mCeiling">Ceiling</label>
+              <input id="mCeiling" type="range" min="-18" max="0" step="0.5" value="-1.5" />
+              <output id="mCeilingOut">-1.5 dB</output>
+            </div>
+            <div class="row tight">
+              <label>Out</label>
+              <span class="masterMeter"><i id="masterBar"></i></span>
+              <output id="masterOut">—</output>
+            </div>
+          </div>
+        </details>
+        <div class="row">
+          <label for="level">Click</label>
+          <input id="level" type="range" min="0" max="100" step="1" value="35" />
+          <output id="levelOut">35</output>
+        </div>
+        <div class="row">
+          <label for="space">Room</label>
+          <input id="space" type="range" min="0" max="100" step="1" value="35" />
+          <output id="spaceOut">35</output>
+        </div>
+
+        <div class="row">
+          <label for="bars">Phrase</label>
+          <select id="bars">
+            <option value="1" selected>1 bar</option>
+            <option value="2">2 bars</option>
+            <option value="4">4 bars</option>
+          </select>
+          <output></output>
+        </div>
+        <div class="row">
+          <label for="gap">Gap</label>
+          <select id="gap">
+            <option value="0">none</option>
+            <option value="1" selected>1 bar</option>
+            <option value="2">2 bars</option>
+          </select>
+          <output></output>
+        </div>
+        <div class="row">
+          <label for="repeats">Repeats</label>
+          <select id="repeats">
+            <option value="1" selected>once</option>
+            <option value="2">twice</option>
+            <option value="3">three times</option>
+            <option value="4">four times</option>
+          </select>
+          <output></output>
+        </div>
+        <div class="row">
+          <label for="mutate">Change</label>
+          <select id="mutate">
+            <option value="0" selected>nothing — exact echo</option>
+            <option value="1">one note moves</option>
+            <option value="2">last note jumps an octave</option>
+            <option value="3">one note changes pitch</option>
+            <option value="4">the phrase moves up a fourth</option>
+            <option value="5">the shape turns upside down</option>
+          </select>
+          <output></output>
+        </div>
+        <div class="row">
+          <label for="magentaStyle">Magenta</label>
+          <input id="magentaStyle" type="text" value="warm jazz trio, upright bass, brushed drums"
+                 aria-label="Magenta style" />
+          <output id="magentaOut">checking…</output>
+        </div>
+        <div class="row">
+          <label for="magentaChords">Chords</label>
+          <input id="magentaChords" type="text" value="Am7 | D7 | Gmaj7 | Cmaj7"
+                 aria-label="Chords for Magenta" />
+          <output></output>
+        </div>
+        <div class="row">
+          <label for="magentaBars">Length</label>
+          <select id="magentaBars">
+            <option value="2">2 bars</option>
+            <option value="4" selected>4 bars</option>
+            <option value="8">8 bars</option>
+          </select>
+          <button id="magentaGo" class="inline">Render</button>
+        </div>
+        <div id="parts"></div>
+        <div class="row">
+          <label for="padsound">Pad sound</label>
+          <select id="padsound"></select>
+          <output></output>
+        </div>
+        <div class="row">
+          <label for="kit">Kit</label>
+          <select id="kit"></select>
+          <output></output>
+        </div>
+
+        <canvas id="roll" width="640" height="120" hidden></canvas>
+        <button id="echo" class="big toggle">Echo mode: off</button>
+        <button id="selftest" class="big quiet">Test without the mic</button>
+        <button id="clap" class="big quiet">Clap test</button>
+        <button id="stop" class="big quiet">Stop</button>
+      </section>
+
+      <details id="nerd" hidden>
+        <summary>Under the hood</summary>
+        <dl id="readout">
+        <dt>Output delay</dt><dd id="latency">—</dd>
+        <dt>Beat</dt><dd id="beat">—</dd>
+        <dt>Microphone</dt><dd id="miclevel">off</dd>
+        <dt>Mic device</dt><dd id="micname">—</dd>
+        <dt>Round trip</dt><dd id="roundtrip">not measured</dd>
+        <dt>Echo</dt><dd id="echostate">off</dd>
+        <dt>Why</dt><dd id="echowhy">—</dd>
+        <dt>Changed</dt><dd id="changed">—</dd>
+        <dt>Chord</dt><dd id="chord">—</dd>
+        <dt>Loudest</dt><dd id="loudest">—</dd>
+        <dt>Gate</dt><dd id="gateshown">—</dd>
+        </dl>
+      </details>
+
+      <p class="note" id="note"></p>
+      <p class="note" id="built"></p>
+    </main>
+  </body>
+</html>
