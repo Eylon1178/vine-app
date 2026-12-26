@@ -1,0 +1,6 @@
+Nylon guitar samples from Meta Open Sound (facebookincubator/Meta-open-sound),
+licensed CC0 1.0 Universal — public domain dedication.
+https://github.com/facebookincubator/Meta-open-sound
+
+Finger layer, every third semitone, E2 to E5. Renamed to <instrument>_<midi>_<velocity>.ogg
+so the app's sampler can read the pitch out of the filename.
