@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta name="theme-color" content="#0e1416" />
+    <title>Vine · Listen</title>
+    <script type="module" crossorigin src="./assets/listen-BaEFCPNg.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/relays-Dhcsa4hV.js">
+    <link rel="stylesheet" crossorigin href="./assets/listen-DJW8FC4J.css">
+  </head>
+  <body>
+    <!-- A listener: headphones on, one tap, hear the room. This page never asks for a
+         microphone and has no way to make a sound anywhere but in this device's headphones.
+         See src/present/listener.ts. -->
+    <main class="listen-page">
+      <h1>Vine</h1>
+      <p class="room" id="room"></p>
+      <button id="listen" class="listen-big" hidden>Listen</button>
+      <!-- Playing along in a room (…&play): your microphone goes to the host, never back to you
+           and never to this device's speakers. Headphones are required, and said so. -->
+      <label class="phones" id="phones" hidden>
+        <input type="checkbox" id="phonesOn"> I have headphones on
+      </label>
+      <form id="enter" class="enter" hidden>
+        <label for="code">Room code</label>
+        <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false"
+               inputmode="text" maxlength="8" placeholder="ABCD" />
+        <button class="listen-big small">Join</button>
+      </form>
+      <div class="status" id="status" hidden>
+        <span class="dot" id="dot"></span>
+        <span id="state">Connecting…</span>
+      </div>
+      <p class="count" id="count"></p>
+      <p class="hint" id="hint">Headphones on. Your microphone is never used.</p>
+      <button id="stopListen" class="quiet" hidden>Stop</button>
+      <audio id="player" playsinline autoplay></audio>
+      <p class="stamp" id="stamp"></p>
+    </main>
+  </body>
+</html>
